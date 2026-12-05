@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+.streamlit/secrets.toml
+data/
+models/
+notebooks/
+results/
+*.bak
+*.zip

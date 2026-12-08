@@ -73,15 +73,16 @@ class PredictionTests(unittest.TestCase):
 
 
 class ConfigurationTests(unittest.TestCase):
-    def test_demo_is_default(self):
+    def test_frozen_is_default(self):
         with patch.dict(os.environ, {}, clear=True):
-            self.assertIsInstance(load_predictor(ModelConfig.from_environment()), MockPredictor)
+            self.assertEqual(ModelConfig.from_environment().backend, "sklearn")
+            self.assertFalse(load_predictor(ModelConfig.from_environment()).predict(Email("Meeting", "Tomorrow")).is_demo)
 
     def test_invalid_backend_and_missing_options(self):
         with patch.dict(os.environ, {"CSI4900_BACKEND": "unknown"}, clear=True):
             with self.assertRaisesRegex(ConfigurationError, "CSI4900_BACKEND"):
                 ModelConfig.from_environment()
-        with patch.dict(os.environ, {"CSI4900_BACKEND": "sklearn"}, clear=True):
+        with patch.dict(os.environ, {"CSI4900_BACKEND": "distilbert"}, clear=True):
             with self.assertRaisesRegex(ConfigurationError, "CSI4900_MODEL_PATH"):
                 ModelConfig.from_environment()
 
@@ -117,3 +118,33 @@ class StreamlitTests(unittest.TestCase):
             self.assertEqual(app.text_area[0].value, "")
             self.assertNotIn("analysis", app.session_state)
             self.assertEqual(len(app.metric), 0)
+
+
+class FrozenModelTests(unittest.TestCase):
+    def test_scores_and_threshold_match_pipeline(self):
+        with patch.dict(os.environ, {}, clear=True):
+            predictor = load_predictor(ModelConfig.from_environment())
+        for email in (Email("Meeting", "Tomorrow at noon"), Email("Urgent", "Verify your password immediately")):
+            result = predictor.predict(email)
+            expected = predictor.pipeline.predict_proba([f"{email.subject} {email.body}"])[0, 1]
+            self.assertEqual(result.phishing_score, expected)
+            self.assertEqual(result.threshold, 0.557420252393563)
+            self.assertEqual(result.label_id, int(expected >= result.threshold))
+            self.assertFalse(result.is_demo)
+
+    def test_reject_modified_model(self):
+        config = ModelConfig.from_environment()
+        with self.assertRaises(ConfigurationError):
+            load_predictor(ModelConfig("sklearn", Path(__file__), config.threshold_path))
+
+    def test_real_scanner(self):
+        with patch.dict(os.environ, {}, clear=True):
+            app = AppTest.from_file(str(PROJECT_ROOT / "app" / "app.py")).run()
+            self.assertFalse(app.exception)
+            app.text_input[0].set_value("Urgent")
+            app.text_area[0].set_value("Verify your password.")
+            app.button[0].click().run()
+            self.assertFalse(app.exception)
+            self.assertFalse(app.error)
+            self.assertEqual(app.metric[1].value, "0.557420")
+            self.assertIn("Naive Bayes V2", " ".join(c.value for c in app.caption))

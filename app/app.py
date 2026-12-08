@@ -54,7 +54,7 @@ ABOUT = """
     <div><h3>What the project investigates</h3>
       <p>This CSI4900 project compares traditional machine learning with DistilBERT to see how well they
       distinguish phishing from legitimate email. Natural language processing helps a model recognize patterns
-      in message text. The public demo illustrates what the scanner can display.</p></div>
+      in message text. The scanner uses the frozen Naive Bayes V2 model selected using external Dataset C.</p></div>
   </div>
   <p>AI predictions may be incorrect. Do not rely on this tool as the sole basis for security decisions.
   Verify unexpected requests through a trusted channel.</p>
@@ -84,7 +84,7 @@ def show_result(result, signs):
     st.caption(f"{result.model_name} · {'Demo Mode' if result.is_demo else 'Trained model'}")
     score_label, score_format = {
         "demo": ("Mock phishing score", ".2f"),
-        "score": ("Uncalibrated phishing score", ".4g"),
+        "score": ("Uncalibrated phishing score", ".6f"),
         "probability": ("Calibrated phishing probability", ".1%"),
     }[result.score_kind]
     score_col, threshold_col = st.columns(2)
@@ -92,6 +92,9 @@ def show_result(result, signs):
     threshold_col.metric("Decision threshold", format(result.threshold, score_format))
     if result.is_demo:
         st.caption("Invented cue weights produce this demo score. It has no probability interpretation.")
+
+    if not result.is_demo:
+        st.caption("The phishing score is not a calibrated probability. Predictions may be wrong; verify suspicious emails independently.")
 
     st.subheader("Potential warning signs")
     st.caption("Rule-based observations about the text. Review each observation in context.")
@@ -117,7 +120,7 @@ def main():
         config = ModelConfig.from_environment()
         predictor = load_predictor(config)
     except ConfigurationError:
-        st.error("The scanner is unavailable. Check its backend configuration or return to Demo Mode.")
+        st.error("The scanner is unavailable. Check the frozen model files and backend configuration.")
         st.html(ABOUT)
         return
 
@@ -153,3 +156,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

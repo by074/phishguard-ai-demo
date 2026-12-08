@@ -65,3 +65,19 @@ class MockPredictor:
         cues = ("verify", "password", "suspended", "urgent", "gift card", "click here")
         score = min(0.95, 0.10 + 0.18 * sum(cue in text for cue in cues))
         return Prediction.from_score(score, 0.50, "Demo Predictor", "demo")
+
+
+class FrozenNaiveBayesPredictor:
+    """Use the frozen pipeline and its original validation-selected threshold."""
+
+    def __init__(self, pipeline, threshold):
+        self.pipeline = pipeline
+        self.threshold = threshold
+
+    def predict(self, email: Email) -> Prediction:
+        import re
+        text = re.sub(r"\s+", " ", f"{email.subject} {email.body}").strip()
+        score = float(self.pipeline.predict_proba([text])[0, 1])
+        if not 0 <= score <= 1:
+            raise ValueError("Invalid phishing score.")
+        return Prediction.from_score(score, self.threshold, "Naive Bayes V2", "score")

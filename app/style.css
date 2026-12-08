@@ -59,3 +59,17 @@
   .pg-art {width:min(78%,250px);}
   .pg-about {grid-template-columns:minmax(0,1fr);}
 }
+
+/* Make the predicted class the most prominent element in the result card. */
+.st-key-result-card [data-testid="stAlert"] {
+  border-radius: .75rem;
+  padding: .65rem .35rem;
+}
+.st-key-result-card [data-testid="stAlert"] [data-testid="stMarkdownContainer"] p {
+  font-size: clamp(1.65rem, 4vw, 2.65rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  margin: .35rem 0;
+  overflow-wrap: anywhere;
+}

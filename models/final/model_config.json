@@ -1,0 +1,23 @@
+{
+    "model_name": "Naive Bayes V2",
+    "model_file": "naive_bayes_v2.joblib",
+    "training_dataset": "Strict Dataset A V2",
+    "training_samples": 1154,
+    "validation_samples": 385,
+    "internal_test_samples": 385,
+    "threshold": 0.557420252393563,
+    "threshold_source": "Strict A V2 validation set",
+    "decision_rule": "phishing_score >= threshold",
+    "positive_label": 1,
+    "negative_label": 0,
+    "label_mapping": {
+        "0": "Legitimate",
+        "1": "Phishing"
+    },
+    "sklearn_version": "1.9.1",
+    "model_sha256": "112abdfda0c302d74768592bab511866a772ffae10ab0f8a796d1d584ba3cd38",
+    "freeze_date": "2026-12-08",
+    "dataset_d_used_for_training": false,
+    "dataset_d_used_for_model_selection": false,
+    "dataset_d_used_for_threshold_tuning": false
+}
